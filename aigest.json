@@ -1,0 +1,10 @@
+{
+    "profiles": {
+        "P4": {
+            "includeOnly": {
+                "files": ["assignments/P4.txt"],
+                "dirs": ["P4"]
+            }
+        }
+    }
+}

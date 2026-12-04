@@ -1,0 +1,37 @@
+Givi Tsvariani, gt380
+
+## Concurrency:
+
+Supports multiple concurrent clients and multiple open files per client.
+
+## Design Notes:
+
+- Uses one detached pthread per client connection.
+- A single mutex protects the shared open-file lock table (reader/writer counts).
+- Each open file uses its own OS fd to track file offsets automatically.
+- Uses a 4KB buffered reader per client to handle partial reads, pipelined messages, and payloads larger than 4KB.
+- Extra error code: 15 (client already has that file descriptor open).
+
+## Testing:
+
+Tested basic OP/RE/WR/CL/LI commands, EOF reads (TX|0||), concurrent readers, read/write lock conflicts (ER|13| and ER|14|), pipelined messages, payloads containing '|', payloads > 4KB, malformed WR messages, and lock cleanup on abrupt client disconnects.
+
+### Running Tests:
+
+You'll need two terminals.
+First one, run:
+
+```BASH
+$ make
+$ make test_nfsd
+$ mkdir -p testdir
+$ ./nfsd 15000 testdir
+```
+
+And in the other one run:
+
+```BASH
+$ ./test_nfsd 15000
+```
+
+If you're cool, use `tmux`, if you're not cool, open a second terminal.

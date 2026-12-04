@@ -1,3 +1,4 @@
+.devenv
 .direnv
 
 *.o
@@ -14,3 +15,7 @@ P2/words
 # P3
 P3/mysh
 P3/test_mysh
+
+# P4
+P4/test_nfsd
+P4/nfsd

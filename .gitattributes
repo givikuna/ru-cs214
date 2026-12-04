@@ -1,3 +1,5 @@
 *.txt linguist-detectable=true
+*.txt linguist-language=curry
 
-*.txt linguist-language=elvish
+*.md linguist-detectable=true
+*.md linguist-language=curry

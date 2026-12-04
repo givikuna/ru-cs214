@@ -49,11 +49,14 @@
             clang-tools
 
             nushell
+            elvish
 
             # scripts
 
             (mkScript "tarnu" "scripts/tarnu.nu")
             (mkScript "testenv" "scripts/testenv.sh")
+
+            (mkScript "test-p4" "scripts/test_p4.sh")
           ];
         };
     };

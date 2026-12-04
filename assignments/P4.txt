@@ -1,0 +1,137 @@
+S 214 Fall 2026
+Project IV: Network file service
+David Menendez
+Due: December 4, at 11:59 PM (ET)
+For this project, you and a partner will build a simple server offering file storage services over
+the Internet.
+This project will provide experience of:
+• Using the sockets interface to accept connection requests.
+• Reading and writing messages in a simple application-level protocol.
+• Using multithreading or poll() to react to multiple asynchronous events.
+• If multithreading, the use of mutual exclusion to safely access shared data.
+1 Overview
+You and your partner will write a program, nfsd, that accepts connections on a specified port and
+communicates with clients using a simple protocol.
+nfsd takes two arguments: a port number and a path to a directory. For example,
+nfsd 15000 files
+While operating, nfsd will receive connections from clients, who will open files located within
+the specified directory and read or write their content.
+For each connected client, nfsd will need to track which files the client has open, whether those
+files are open for reading or writing, and the current position within the file.
+Additionally, nfsd will need to ensure that no file is open for both reading and writing concurrently,
+and that at most one client is writing to a file at a time.
+For simplicity, we are not handling authentication and authorization. nfsd may assume that all
+clients are trusted.
+2 Data model
+nfsd provides access to a directory of files, which may be read from or written to by clients. These
+files are stored in the file directory provided to nfsd in its second argument.
+1
+Files are indicated by name. For simplicity, you may assume that these names do not contain
+the slash character (/) and thus all files are contained directly within that directory. You may also
+assume that file names do not include characters special to the shell, such as |, ?, verb|\*|, etc.
+To ensure predicable behavior, nfsd must not allow two clients to open a file for writing at
+the same time. Additionally, nfsd must not allow a client to open file for reading if another client
+has it open for writing, or the reverse. Any number of clients may have a file open for reading
+simultaneously.
+For simplicity, nfsd does not offer a queue system where clients can receive read or write access
+as soon as that access becomes available.
+3 Message format
+Messages sent in our file service protocol are formatted as a series of fields terminated by vertical
+bars (|). The first field is always a two-letter code indicating the message type. The message type
+determines the number and format of the remaining fields.
+Some example messages:
+LI|
+OP|W|1|foo|
+WR|1|6|hello!|
+CL|1|
+The messages are:
+LI The LIST message. No fields.
+Requests a list of files currently in the directory, along with their status. Response is TX
+containing the name of each file and whether it is open for reading or writing or not open (see
+section 3.2).
+OP The OPEN message. Three fields.
+Opens a file for reading or writing. The first field is either R or W, indicating the mode. The
+second field is file descriptor that will be used in subsequent RE, WR, and CL messages. The
+third field is the name of the file being opened.
+When opening a file for writing, nfsd will create the file if it does not exist and truncate the
+file if it does exist.
+nfsd will reply ER if the file is not available for reading or writing, or if the client already has
+a file open using the given file descriptor. Otherwise, it will reply OK.
+CL The CLOSE message. One field.
+Closes an open file The field is the file descriptor for that file.
+The reply is OK if a file matching the descriptor is open and ER otherwise.
+RE The READ message. Two fields.
+Reads from the current position in the indicated file. The first field is the file descriptor. The
+second field is the requested number of bytes to read.
+2
+The reply is TX with at most the requested number of bytes, or ER if the file descriptor is not
+open for reading. If the current file position is at the end of the file, nfsd should respond with
+TX|0||.
+WR The WRITE message. Three fields.
+Writes to the current position in the indicated file. The first field is the file descriptor. The
+second field is the length of the third field, excluding the surrounding vertical bars. Third
+field is the bytes to write to the file.
+The reply is OK, or ER if the file descriptor is not open for writing or the WR message does
+not end with a vertical bar.
+OK The OKAY message. No fields.
+Sent by nfsd after OP, CL, or WR to indicate success.
+TX The TEXT message. Two fields.
+Sent by nfsd in response to LI or RE. The first field indicates the length of the second field,
+excluding the surrounding vertical bars. The second field is the body of the response.
+ER The ERROR message. One field.
+Sent by nfsd after an unexpected or improper message, or when a requested operation cannot
+be performed. The field is an error code (see section 3.1).
+Note that all messages end with a vertical bar, regardless of the number or length of the fields.
+The file descriptor and length fields are represented as decimal integers written using ASCII
+characters. Leading zeros are permitted.
+When reading from a socket, nfsd must be careful not to block when it has already received
+a complete message, but it should also not assume that each call to read() will result in exactly
+one message. In particular, clients may send multiple messages without waiting for a response, and
+messages may be longer than whatever buffer nfsd uses internally.
+3.1 Error codes
+The ERROR message will use the following codes to indicate errors:
+00 Unknown error
+01 Malformed or improper message
+10 Unknown file-related error
+11 File not found
+12 File is not open
+13 File is open for reading (and thus cannot be opened for writing)
+14 File is open for writing (and thus cannot be opened for reading or writing)
+If you feel the need for additional error codes, document them in your README.
+3
+3.2 Directory listing
+The response to LI is a TEXT message containing the names and status of the files in the directory.
+For each file, nfsd returns a line of text comprising
+• The status, represented as a character: r (open for reading), w (open for writing), or - (not
+open).
+• A space
+• The name of the file
+• A newline
+The files themselves may be given in any convenient order.
+For example:
+TX|25|- foo
+r bar
+w baz
+
+- quux
+  |
+  (Note that the message contains four newline characters and ends with the third |. No additional
+  characters are sent following the third bar.)
+  4 Submission
+  Submit your code and documentation in a Tar archive to Canvas. Your archive should contain a
+  single directory, P4, containing:
+  • Your source code
+  • A Makefile that can build your program from source
+  • Your README file
+  • Your AUTHOR file
+  • Any test clients or other code used for testing
+  We should be able to unpack the archive, cd into the newly created P4 directory, run make, and
+  then launch nfsd.
+  The AUTHOR file should contain only the NetID(s) of the author(s).
+  The README file should contain the name and NetID of the author(s), an indication of whether
+  your nfsd supports concurrent clients, any further design notes, a discussion of your testing strategy,
+  and explanations of how to run your test programs (if any).
+  5 Scoring
+  For full credit, nfsd must support multiple concurrent connections and multiple concurrent open
+  files per connection.
+  For 65% credit, you may restrict nfsd to a single concurrent connection.
