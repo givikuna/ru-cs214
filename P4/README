@@ -14,11 +14,12 @@ Supports multiple concurrent clients and multiple open files per client.
 
 ## Testing:
 
-Tested basic OP/RE/WR/CL/LI commands, EOF reads (TX|0||), concurrent readers, read/write lock conflicts (ER|13| and ER|14|), pipelined messages, payloads containing '|', payloads > 4KB, malformed WR messages, and lock cleanup on abrupt client disconnects.
+Tests: basic OP/RE/WR/CL/LI commands, EOF reads (TX|0||), concurrent readers, read/write lock conflicts (ER|13| and ER|14|), pipelined messages, payloads containing '|', payloads > 4KB, malformed WR messages, and lock cleanup on abrupt client disconnects.
 
 ### Running Tests:
 
 You'll need two terminals.
+
 First one, run:
 
 ```BASH
@@ -33,5 +34,3 @@ And in the other one run:
 ```BASH
 $ ./test_nfsd 15000
 ```
-
-If you're cool, use `tmux`, if you're not cool, open a second terminal.
